@@ -1,0 +1,340 @@
+{
+  "entities": {
+    "PledgeEntry": {
+      "title": "PledgeEntry",
+      "description": "Community pledge record for CWP founding seat ledger and pledge wall.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated creator UID" },
+        "displayName": { "type": "string", "description": "Public display name" },
+        "tierAmount": { "type": "integer", "description": "Monthly pledge ladder tier ($10, $25, $50, $100)" },
+        "seatNumber": { "type": "integer", "description": "Assigned founding seat number (1..10000)" },
+        "note": { "type": "string", "description": "Optional community dedication note" },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "status": { "type": "string", "enum": ["pledged", "activated"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "tierAmount", "seatNumber", "visibility", "status", "createdAt", "updatedAt"]
+    },
+    "VentureProposal": {
+      "title": "VentureProposal",
+      "description": "Community-submitted venture blueprint or land acquisition candidate.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "proposerName": { "type": "string" },
+        "title": { "type": "string" },
+        "location": { "type": "string" },
+        "acres": { "type": "number" },
+        "estimatedCostUsd": { "type": "integer" },
+        "summary": { "type": "string" },
+        "offGridHybrid": { "type": "boolean" },
+        "endorsementsCount": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "proposerName", "title", "location", "acres", "estimatedCostUsd", "summary", "offGridHybrid", "endorsementsCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "JobListing": {
+      "title": "JobListing",
+      "description": "Venture job opening with optional pinned sponsor ad label.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "ventureName": { "type": "string" },
+        "location": { "type": "string" },
+        "compensation": { "type": "string" },
+        "jobType": { "type": "string", "enum": ["Full-Time", "Part-Time", "Contract", "Apprentice"] },
+        "pinnedSponsor": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "ventureName", "location", "compensation", "jobType", "pinnedSponsor", "visibility", "status", "createdAt", "updatedAt"]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Private user job application stored under /users/{userId}/job_applications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "jobId": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "ventureName": { "type": "string" },
+        "applicantName": { "type": "string" },
+        "contactHandle": { "type": "string" },
+        "skillsSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["submitted", "reviewed", "withdrawn"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "jobId", "jobTitle", "ventureName", "applicantName", "contactHandle", "skillsSummary", "status", "createdAt", "updatedAt"]
+    },
+    "PoolTeam": {
+      "title": "PoolTeam",
+      "description": "Money Pool saving challenge squad (30-day, 60-day, or 90-day run) saving together toward a small member goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "captainName": { "type": "string" },
+        "city": { "type": "string" },
+        "poolCategory": { "type": "string", "enum": ["30-Day Run", "60-Day Run", "90-Day Run", "8-Ball", "9-Ball", "10-Ball", "Mixed Community"] },
+        "runDays": { "type": "integer" },
+        "goalTitle": { "type": "string" },
+        "goalAmountUsd": { "type": "integer" },
+        "savedAmountUsd": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "points": { "type": "integer" },
+        "membersCount": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "teamName", "captainName", "city", "poolCategory", "runDays", "goalTitle", "goalAmountUsd", "savedAmountUsd", "streakDays", "points", "membersCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "PoolCheckin": {
+      "title": "PoolCheckin",
+      "description": "Member savings check-in entry toward a Money Pool goal run.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "teamId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "memberName": { "type": "string" },
+        "amountUsd": { "type": "integer" },
+        "note": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "teamId", "teamName", "memberName", "amountUsd", "visibility", "createdAt", "updatedAt"]
+    },
+    "WishListItem": {
+      "title": "WishListItem",
+      "description": "Free-entry monthly community wish list item capped at $100.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "category": { "type": "string", "enum": ["Essentials", "Tools & Gear", "Education", "Family Support", "Community"] },
+        "amountUsd": { "type": "integer" },
+        "story": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "status": { "type": "string", "enum": ["entered", "selected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "requesterName", "itemTitle", "category", "amountUsd", "visibility", "status", "createdAt", "updatedAt"]
+    },
+    "SkillProfile": {
+      "title": "SkillProfile",
+      "description": "Member Skill Builder portfolio with skills learned, level, and peer endorsements.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "headline": { "type": "string" },
+        "level": { "type": "string", "enum": ["Apprentice", "Builder", "Lead", "Master"] },
+        "skills": { "type": "array" },
+        "endorsementsCount": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "memberName", "headline", "level", "skills", "endorsementsCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "SponsorEntry": {
+      "title": "SponsorEntry",
+      "description": "CWP sponsor wall placement matching the published rate card.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sponsorName": { "type": "string" },
+        "tier": { "type": "string", "enum": ["WALL_50", "BANNER_150", "PINNED_JOB_25", "TOURNAMENT_500"] },
+        "monthlyRateUsd": { "type": "integer" },
+        "tagline": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sponsorName", "tier", "monthlyRateUsd", "tagline", "visibility", "createdAt", "updatedAt"]
+    },
+    "FunnelLead": {
+      "title": "FunnelLead",
+      "description": "Private PII-isolated outreach lead captured in the user's pipeline.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "city": { "type": "string" },
+        "interestArea": { "type": "string" },
+        "stage": { "type": "string", "enum": ["CAPTURED", "PLEDGED", "ACTIVATED", "MEMBER", "ADVOCATE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "email", "city", "interestArea", "stage", "createdAt", "updatedAt"]
+    },
+    "PaymentIntent": {
+      "title": "PaymentIntent",
+      "description": "Risk-acknowledged external payment route log to Cash App $gtuclean.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amountUsd": { "type": "integer" },
+        "destinationHandle": { "type": "string" },
+        "riskAccepted": { "type": "boolean" },
+        "purpose": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amountUsd", "destinationHandle", "riskAccepted", "purpose", "createdAt", "updatedAt"]
+    },
+    "MemberDirectoryEntry": {
+      "title": "MemberDirectoryEntry",
+      "description": "Non-PII public member card enabling 1:1 private chat initiation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "roleTag": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "roleTag", "visibility", "createdAt", "updatedAt"]
+    },
+    "CommunityMessage": {
+      "title": "CommunityMessage",
+      "description": "Public community town-hall message across CWP channels.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "channel": { "type": "string", "enum": ["General", "Money Pools", "Ventures", "Skill Share"] },
+        "body": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderName", "channel", "body", "visibility", "createdAt", "updatedAt"]
+    },
+    "PrivateThread": {
+      "title": "PrivateThread",
+      "description": "Private 1:1 direct message thread locked to participantUids.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "participantLabels": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "participantLabels", "createdBy", "lastMessage", "lastSenderId", "createdAt", "updatedAt"]
+    },
+    "PrivateMessage": {
+      "title": "PrivateMessage",
+      "description": "Private 1:1 chat message with denormalized participantUids.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "participantUids", "body", "createdAt", "updatedAt"]
+    },
+    "EarnedAward": {
+      "title": "EarnedAward",
+      "description": "User-scoped claimed progress badge/award milestone stored under /users/{userId}/earned_awards/{awardId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "awardId": { "type": "string" },
+        "title": { "type": "string" },
+        "tier": { "type": "string", "enum": ["Bronze", "Silver", "Gold", "Diamond"] },
+        "xp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "awardId", "title", "tier", "xp", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/pledges/{pledgeId}": {
+      "schema": { "$ref": "#/entities/PledgeEntry" },
+      "description": "Live pledge ledger and public pledge wall"
+    },
+    "/venture_proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/VentureProposal" },
+      "description": "Community venture proposals and endorsements"
+    },
+    "/job_listings/{jobId}": {
+      "schema": { "$ref": "#/entities/JobListing" },
+      "description": "Venture job openings and labeled pinned sponsor listings"
+    },
+    "/users/{userId}/job_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Private user job applications containing contact details"
+    },
+    "/pool_teams/{teamId}": {
+      "schema": { "$ref": "#/entities/PoolTeam" },
+      "description": "Money Pool saving challenge squads (30/60/90-day runs)"
+    },
+    "/pool_checkins/{checkinId}": {
+      "schema": { "$ref": "#/entities/PoolCheckin" },
+      "description": "Savings check-ins toward Money Pool squad goals"
+    },
+    "/wish_items/{wishId}": {
+      "schema": { "$ref": "#/entities/WishListItem" },
+      "description": "Monthly free-entry Wish List items capped at $100"
+    },
+    "/skill_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/SkillProfile" },
+      "description": "Skill Builder member portfolios and endorsements"
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/SponsorEntry" },
+      "description": "Published rate card sponsors wall"
+    },
+    "/users/{userId}/funnel_leads/{leadId}": {
+      "schema": { "$ref": "#/entities/FunnelLead" },
+      "description": "PII-isolated lead capture and outreach pipeline"
+    },
+    "/users/{userId}/payment_intents/{intentId}": {
+      "schema": { "$ref": "#/entities/PaymentIntent" },
+      "description": "Risk-acknowledged Cash App route audit records"
+    },
+    "/member_directory/{memberId}": {
+      "schema": { "$ref": "#/entities/MemberDirectoryEntry" },
+      "description": "Public non-PII member directory for direct chat discovery"
+    },
+    "/community_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CommunityMessage" },
+      "description": "Community chat channels"
+    },
+    "/private_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/PrivateThread" },
+      "description": "Private 1:1 direct message conversations"
+    },
+    "/private_threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/PrivateMessage" },
+      "description": "Messages inside private 1:1 direct message threads"
+    },
+    "/users/{userId}/earned_awards/{awardId}": {
+      "schema": { "$ref": "#/entities/EarnedAward" },
+      "description": "User-claimed progress awards and XP badges"
+    }
+  }
+}

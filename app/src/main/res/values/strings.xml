@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Collective Wealth</string>
+    <string name="cwp_full_title">COLLECTIVE WEALTH PROJECT</string>
+    <string name="cwp_initiative_subtitle">A WOECO INITIATIVE</string>
+    <string name="cwp_tagline">10,000 people. $100 a month. $1,000,000 a month building businesses, buying land, and creating jobs in low-income communities.</string>
+    <string name="cwp_manager_line">The manager eats only when the ventures win.</string>
+    <string name="cwp_honesty_disclosure">WoeCo is a for-profit business, not a 501(c)(3). Gifts are not tax-deductible.</string>
+    <string name="cwp_contact_email">collectivewealthproject@gmail.com</string>
+    <string name="cwp_contact_phone">419-813-7608</string>
+    <string name="cwp_contact_city">Columbus, Ohio</string>
+    <string name="cwp_cashapp_handle">$gtuclean</string>
+    <string name="cwp_cashapp_url">https://cash.app/$gtuclean</string>
+</resources>
