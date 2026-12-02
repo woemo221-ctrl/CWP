@@ -40,6 +40,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Construction
@@ -94,6 +95,7 @@ import com.example.ui.screens.AwardsSectionScreen
 import com.example.ui.screens.ChatSectionScreen
 import com.example.ui.screens.DonatePaySectionScreen
 import com.example.ui.screens.FunnelSectionScreen
+import com.example.ui.screens.GeminiAdvisorScreen
 import com.example.ui.screens.InvestorKitSectionScreen
 import com.example.ui.screens.JobsSectionScreen
 import com.example.ui.screens.MoneyPoolSectionScreen
@@ -128,6 +130,7 @@ private fun sectionIcon(section: CwpSection): ImageVector = when (section) {
     CwpSection.INVESTOR_KIT -> Icons.Filled.Analytics
     CwpSection.CHAT -> Icons.Filled.Forum
     CwpSection.AWARDS -> Icons.Filled.WorkspacePremium
+    CwpSection.GEMINI_AI -> Icons.Filled.AutoAwesome
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -157,6 +160,8 @@ fun CwpAppShell(
     val selectedPrivateThreadId by viewModel.selectedPrivateThreadId.collectAsStateWithLifecycle()
     val activePrivateMessages by viewModel.activePrivateMessages.collectAsStateWithLifecycle()
     val awardProgress by viewModel.awardProgress.collectAsStateWithLifecycle()
+    val geminiHistory by viewModel.geminiHistory.collectAsStateWithLifecycle()
+    val geminiRequestState by viewModel.geminiRequestState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -232,6 +237,33 @@ fun CwpAppShell(
                             }
                         },
                         actions = {
+                            Surface(
+                                color = if (selectedSection == CwpSection.GEMINI_AI) GoldAntique else GoldAntique.copy(alpha = 0.16f),
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, GoldBright.copy(alpha = 0.55f)),
+                                modifier = Modifier
+                                    .clickable { viewModel.selectSection(CwpSection.GEMINI_AI) }
+                                    .testTag("topbar_gemini_pill"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.AutoAwesome,
+                                        contentDescription = "Open Gemini AI Co-Pilot",
+                                        tint = if (selectedSection == CwpSection.GEMINI_AI) NavyAbyss else GoldBright,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "AI",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selectedSection == CwpSection.GEMINI_AI) NavyAbyss else GoldBright,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(6.dp))
                             Surface(
                                 color = if (readyAwardsCount > 0) EmeraldWin.copy(alpha = 0.2f) else GoldAntique.copy(alpha = 0.16f),
                                 shape = CircleShape,
@@ -564,6 +596,17 @@ fun CwpAppShell(
                                         awards = awardProgress,
                                         onClaimAward = viewModel::claimAward,
                                         onClaimAllReady = viewModel::claimAllReadyAwards,
+                                    )
+                                    CwpSection.GEMINI_AI -> GeminiAdvisorScreen(
+                                        currentUserName = viewModel.currentUserName,
+                                        liveSeatsCount = liveSeatsCount,
+                                        activePoolSquadsCount = (poolTeams as? UiState.Success)?.data?.size ?: 0,
+                                        rankTitle = memberRank.title,
+                                        history = geminiHistory,
+                                        requestState = geminiRequestState,
+                                        onSendPrompt = viewModel::sendGeminiPrompt,
+                                        onRetryLast = viewModel::retryLastGeminiPrompt,
+                                        onClearChat = viewModel::clearGeminiChat,
                                     )
                                 }
                             }

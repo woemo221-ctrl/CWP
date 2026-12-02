@@ -11,6 +11,8 @@ import com.example.data.CwpRepository
 import com.example.data.CwpSection
 import com.example.data.EarnedAwardRecord
 import com.example.data.FunnelLead
+import com.example.data.GeminiChatTurn
+import com.example.data.GeminiRequestState
 import com.example.data.JobApplication
 import com.example.data.JobListing
 import com.example.data.MemberDirectoryEntry
@@ -26,10 +28,15 @@ import com.example.data.SponsorRateTier
 import com.example.data.UiState
 import com.example.data.VentureProposal
 import com.example.data.WishListItem
+import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.content
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,6 +49,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import java.util.UUID
 
 class CwpViewModel(
     private val repository: CwpRepository,
@@ -57,6 +66,37 @@ class CwpViewModel(
 
     private val _selectedPrivateThreadId = MutableStateFlow<String?>(null)
     val selectedPrivateThreadId: StateFlow<String?> = _selectedPrivateThreadId.asStateFlow()
+
+    private val _geminiHistory = MutableStateFlow<List<GeminiChatTurn>>(emptyList())
+    val geminiHistory: StateFlow<List<GeminiChatTurn>> = _geminiHistory.asStateFlow()
+
+    private val _geminiRequestState = MutableStateFlow<GeminiRequestState>(GeminiRequestState.Idle)
+    val geminiRequestState: StateFlow<GeminiRequestState> = _geminiRequestState.asStateFlow()
+
+    private var lastFailedGeminiPrompt: Pair<String, Boolean>? = null
+    private var geminiStreamJob: Job? = null
+
+    private val geminiModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.8-flash",
+            systemInstruction = content {
+                text(
+                    """
+                    You are the Collective Wealth Project (CWP) Strategy Co-Pilot for WoeCo.
+                    Ground every answer in CWP's real transparent charter:
+                    - Mission: 10,000 people at ${'$'}100/month (${'$'}1,000,000/month, ${'$'}12,000,000/year) building businesses, buying land, and creating jobs in low-income communities.
+                    - Manager Rule: "The manager eats only when the ventures win." (10% of profits only).
+                    - Honesty Disclosure: WoeCo is a for-profit business, not a 501(c)(3). Gifts are not tax-deductible. Cash App handle is ${'$'}gtuclean.
+                    - Capital Split: 40% Ventures & Land Acquisition, 25% Community & Wish List (1,000 monthly winners capped at ${'$'}100), 15% Operations & Tech, 10% Capital Reserve Buffer, 5% Outreach & Money Pools, 5% Legal, Compliance & Audit.
+                    - Save-First Timeline: Dec 2026 Sign & Lock Founding Seats -> Jan 1, 2027 Money Begins -> All 2027 Save -> Jan 2028 Build Begins.
+                    - Venture #1: Madison County, Missouri — 28.52 wooded acres, ${'$'}93,995 acquisition target, hybrid on/off-grid log cabin mini resort.
+                    - App Sections: Pledge (${'$'}10/${'$'}25/${'$'}50/${'$'}100 ladder), Ventures, Jobs, Money Pool Game (30/60/90-day runs), Wish List, Skill Builder, Donate/Pay, Sponsors, Outreach Funnel, Investor Kit, Community & Private Chat, Badges & Awards.
+                    Keep answers clear, structured, actionable, and concise. Never claim contributions are tax-deductible.
+                    """.trimIndent()
+                )
+            },
+        )
+    }
 
     init {
         viewModelScope.launch {
@@ -468,6 +508,117 @@ class CwpViewModel(
         val totalXp = ready.sumOf { it.xp }
         runAction("Claimed ${ready.size} award(s) for +$totalXp XP!") {
             repository.claimEarnedAwards(ready)
+        }
+    }
+
+    fun sendGeminiPrompt(prompt: String, includeLiveSnapshot: Boolean = true) {
+        val trimmed = prompt.trim()
+        if (trimmed.isEmpty()) return
+        val currentState = _geminiRequestState.value
+        if (currentState is GeminiRequestState.Loading || currentState is GeminiRequestState.Streaming) return
+
+        val priorTurns = _geminiHistory.value
+        _geminiHistory.value = priorTurns + GeminiChatTurn(
+            id = UUID.randomUUID().toString(),
+            isUser = true,
+            text = trimmed,
+        )
+        launchGeminiStream(
+            priorTurns = priorTurns,
+            userPrompt = trimmed,
+            includeLiveSnapshot = includeLiveSnapshot,
+        )
+    }
+
+    fun retryLastGeminiPrompt() {
+        val failed = lastFailedGeminiPrompt ?: return
+        val currentState = _geminiRequestState.value
+        if (currentState is GeminiRequestState.Loading || currentState is GeminiRequestState.Streaming) return
+        val priorTurns = _geminiHistory.value.dropLastWhile { it.isUser }
+        launchGeminiStream(
+            priorTurns = priorTurns,
+            userPrompt = failed.first,
+            includeLiveSnapshot = failed.second,
+        )
+    }
+
+    fun clearGeminiChat() {
+        geminiStreamJob?.cancel()
+        lastFailedGeminiPrompt = null
+        _geminiHistory.value = emptyList()
+        _geminiRequestState.value = GeminiRequestState.Idle
+    }
+
+    private fun launchGeminiStream(
+        priorTurns: List<GeminiChatTurn>,
+        userPrompt: String,
+        includeLiveSnapshot: Boolean,
+    ) {
+        geminiStreamJob?.cancel()
+        geminiStreamJob = viewModelScope.launch {
+            _geminiRequestState.value = GeminiRequestState.Loading
+            lastFailedGeminiPrompt = userPrompt to includeLiveSnapshot
+
+            val effectivePrompt = if (includeLiveSnapshot) {
+                val seats = (publicPledges.value as? UiState.Success)?.data?.size ?: 0
+                val mySeatCount = (myPledges.value as? UiState.Success)?.data?.size ?: 0
+                val squadsCount = (poolTeams.value as? UiState.Success)?.data?.size ?: 0
+                val claimedAwards = awardProgress.value.count { it.claimed }
+                val totalAwards = awardProgress.value.size
+                val xp = awardProgress.value.filter { it.claimed }.sumOf { it.definition.xp }
+                val rank = CwpReferenceCatalog.rankForXp(xp).title
+                """
+                [Live CWP Snapshot: Member=$currentUserName | Public Founding Seats=$seats/10000 | My Pledges=$mySeatCount | Money Pool Squads=$squadsCount | Rank=$rank ($claimedAwards/$totalAwards awards)]
+                
+                $userPrompt
+                """.trimIndent()
+            } else {
+                userPrompt
+            }
+
+            val accumulatedText = StringBuilder()
+            try {
+                val historyContents = priorTurns.map { turn ->
+                    content(if (turn.isUser) "user" else "model") {
+                        text(turn.text)
+                    }
+                }
+                val chat = geminiModel.startChat(history = historyContents)
+                withTimeout(60_000L) {
+                    chat.sendMessageStream(effectivePrompt).collect { chunk ->
+                        val chunkText = chunk.text.orEmpty()
+                        if (chunkText.isNotEmpty()) {
+                            accumulatedText.append(chunkText)
+                            _geminiRequestState.value =
+                                GeminiRequestState.Streaming(accumulatedText.toString())
+                        }
+                    }
+                }
+                val finalText = accumulatedText.toString().trim()
+                if (finalText.isNotBlank()) {
+                    lastFailedGeminiPrompt = null
+                    _geminiHistory.value = _geminiHistory.value + GeminiChatTurn(
+                        id = UUID.randomUUID().toString(),
+                        isUser = false,
+                        text = finalText,
+                    )
+                    _geminiRequestState.value = GeminiRequestState.Idle
+                } else {
+                    _geminiRequestState.value =
+                        GeminiRequestState.Error("Gemini returned an empty response. Please try again.")
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Gemini streaming timed out", e)
+                _geminiRequestState.value =
+                    GeminiRequestState.Error("Gemini request timed out after 60 seconds. Please try again.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Firebase AI generation failed", e)
+                _geminiRequestState.value = GeminiRequestState.Error(
+                    e.localizedMessage ?: "Gemini request failed. Check connection and App Check status."
+                )
+            }
         }
     }
 

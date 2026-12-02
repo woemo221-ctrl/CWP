@@ -23,12 +23,26 @@ enum class CwpSection(
     INVESTOR_KIT(10, "10. Investor Kit", "Kit"),
     CHAT(11, "11. Chat", "Chat"),
     AWARDS(12, "12. Awards", "Awards"),
+    GEMINI_AI(13, "13. Gemini AI", "Gemini"),
 }
 
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>
     data class Error(val message: String) : UiState<Nothing>
+}
+
+data class GeminiChatTurn(
+    val id: String,
+    val isUser: Boolean,
+    val text: String,
+)
+
+sealed interface GeminiRequestState {
+    data object Idle : GeminiRequestState
+    data object Loading : GeminiRequestState
+    data class Streaming(val partialText: String) : GeminiRequestState
+    data class Error(val message: String) : GeminiRequestState
 }
 
 @Keep
@@ -463,6 +477,13 @@ object CwpReferenceCatalog {
         "Design Ethos" to "Self-Sustainable, High-Tech, Nature-Aware",
     )
 
+    val geminiQuickPrompts = listOf(
+        "30/60/90 Money Pool Plan" to "Help me design a 30/60/90-day Money Pool squad savings game for a small community goal, including suggested check-in cadences and milestone rewards.",
+        "Venture #1 Breakdown" to "Break down Venture #1 in Madison County, Missouri (28.52 acres at $93,995 for a hybrid on/off-grid log cabin mini resort) and how it fits the 40/25/15/10/5/5 capital split.",
+        "Investor Kit Pitch" to "Write a crisp 60-second Investor Kit pitch covering 10,000 seats at $100/mo, the 10% profit-only manager rule, the Save-First 2027 timeline, and WoeCo's for-profit disclosure.",
+        "Outreach Script" to "Draft an honest, neighbor-friendly outreach script to invite community members into the CWP funnel and free $100-capped Wish List.",
+    )
+
     val onePageSpecSummary = """
 COLLECTIVE WEALTH PROJECT (CWP) — A WOECO INITIATIVE
 Tagline: 10,000 people. $100 a month. $1,000,000 a month building businesses, buying land, and creating jobs in low-income communities.
@@ -470,7 +491,7 @@ Manager Rule: The manager eats only when the ventures win (10% of profits only).
 Honesty Disclosure: WoeCo is a for-profit business, not a 501(c)(3). Gifts are not tax-deductible.
 Contact: collectivewealthproject@gmail.com | 419-813-7608 | Columbus, Ohio | Cash App ${'$'}gtuclean
 
-12 CORE MODULES
+13 CORE MODULES
 1. Pledge: Live pledge ledger, 10,000 founding seats countdown, $10/$25/$50/$100 ladder, fund calculator, pledge wall.
 2. Ventures: Venture #1 Madison County, MO (28.52 acres, $93,995 log cabin mini resort — hybrid on/off-grid, self-sustainable, high-tech, nature-aware).
 3. Jobs: Venture openings + apply flow; paid pinned listings labeled as ads.
@@ -483,6 +504,7 @@ Contact: collectivewealthproject@gmail.com | 419-813-7608 | Columbus, Ohio | Cas
 10. Investor Kit: Live pledge count, 40/25/15/10/5/5 fund split, 10% profit-only manager rule, Save-First timeline (Sign Dec 2026 -> Money Jan 1, 2027 -> Save all 2027 -> Build Jan 2028).
 11. Community & Private Chat: Town-hall channel chat + private 1:1 member direct messaging.
 12. Badges & Awards: Live progress milestones, XP rank system, and durable Firestore award claims.
+13. Gemini AI Co-Pilot: Streaming strategy, Money Pool planning, Venture analysis, and outreach assistant powered by Firebase AI Logic.
 
 SISTER BUILD: CWP Beta (invite-only, Woe one-time invite codes, crewed onto exclusive ventures with missions).
     """.trimIndent()
